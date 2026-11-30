@@ -45,6 +45,9 @@ def home(request, year: int | None = None, month: int | None = None):
 
         user_expenses = user_transactions.filter(type='expense', user=request.user, category__budget__gt=0)
         spent_per_category = list(user_expenses.values('category__category').annotate(spent=Sum('amount')).order_by('-spent'))
+        spent_total = user_transactions.filter(type='expense').aggregate(Sum('amount'))
+        income_total = user_transactions.filter(type='income').aggregate(Sum('amount'))
+
 
         for item in spent_per_category:
             item['budget'] = TransactionCategory.objects.filter(category=item['category__category']).values('budget').first()['budget']
@@ -54,6 +57,11 @@ def home(request, year: int | None = None, month: int | None = None):
         for cat in category_filter:
             cat.active = cat.category.lower() in selected_categories
 
+        try:
+            diff = float(income_total['amount__sum']) - float(spent_total['amount__sum'])
+        except TypeError:
+            diff = 0
+
         context = {
             'categories': category_filter,
             'transactions': user_transactions,
@@ -62,6 +70,9 @@ def home(request, year: int | None = None, month: int | None = None):
             'spent_per_category': spent_per_category,
             'year': year,
             'month': month,
+            'total_spent': spent_total['amount__sum'],
+            'total_income': income_total['amount__sum'],
+            'diff': diff, 
         }
 
         return render(request, "finance/home.html", context)
