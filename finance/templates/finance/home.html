@@ -246,7 +246,10 @@
             const deleteButton = e.target.closest('.js-open-dialog');
             if (!deleteButton) return;
 
-            document.querySelector(deleteButton.dataset.actionLink).href = deleteButton.dataset.deleteUrl;
+            const url = new URL(deleteButton.dataset.deleteUrl, window.location.origin);
+            url.searchParams.set('next', window.location.pathname + window.location.search);
+
+            document.querySelector(deleteButton.dataset.actionLink).href = url.pathname + url.search;
         });
 
         
@@ -274,7 +277,6 @@
 
         document.addEventListener("DOMContentLoaded", () => {
             const items = document.querySelectorAll("#category-list [data-category]");
-            console.log("category toggles found:", items.length);   // should be > 0
 
             function toggle(item) {
             const value = item.dataset.category.toLowerCase();

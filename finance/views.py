@@ -8,6 +8,7 @@ from django.template.loader import render_to_string
 from django.views.decorators.http import require_POST
 from django.db.models import Sum
 from django.db.models.functions import Lower
+from django.utils.http import url_has_allowed_host_and_scheme
 
 import datetime
 
@@ -35,19 +36,18 @@ def home(request, year: int | None = None, month: int | None = None):
 
         selected_categories = [c.lower() for c in request.GET.getlist("category")]
 
-        print(selected_categories)
-
         month_filter = datetime.date(year=year, month=month, day=1)
         user_categories = TransactionCategory.objects.filter(user__id=request.user.id)
         user_transactions = Transaction.objects.filter(user__id=request.user.id, date__year=month_filter.year, date__month=month_filter.month)
+
+        spent_total = user_transactions.filter(type='expense').aggregate(Sum('amount'))
+        income_total = user_transactions.filter(type='income').aggregate(Sum('amount'))
+        
         if selected_categories:
             user_transactions = user_transactions.annotate(category_lower=Lower("category__category")).filter(category_lower__in=selected_categories)
 
         user_expenses = user_transactions.filter(type='expense', user=request.user, category__budget__gt=0)
         spent_per_category = list(user_expenses.values('category__category').annotate(spent=Sum('amount')).order_by('-spent'))
-        spent_total = user_transactions.filter(type='expense').aggregate(Sum('amount'))
-        income_total = user_transactions.filter(type='income').aggregate(Sum('amount'))
-
 
         for item in spent_per_category:
             item['budget'] = TransactionCategory.objects.filter(category=item['category__category']).values('budget').first()['budget']
@@ -57,10 +57,10 @@ def home(request, year: int | None = None, month: int | None = None):
         for cat in category_filter:
             cat.active = cat.category.lower() in selected_categories
 
-        try:
-            diff = float(income_total['amount__sum']) - float(spent_total['amount__sum'])
-        except TypeError:
-            diff = 0
+        if income_total['amount__sum'] == None: income_total['amount__sum'] = 0
+        if spent_total['amount__sum'] == None: spent_total['amount__sum'] = 0
+
+        diff = float(income_total['amount__sum']) - float(spent_total['amount__sum'])
 
         context = {
             'categories': category_filter,
@@ -111,7 +111,16 @@ def delete_transaction(request, pk):
         return redirect('/')
 
     transaction.delete()
-    return redirect('/')
+
+
+    next_url = request.GET.get('next')
+    if next_url and url_has_allowed_host_and_scheme(
+        next_url,
+        allowed_hosts={request.get_host()},
+        require_https=request.is_secure(),
+    ):
+        return redirect(next_url)
+    return redirect('home')
 
 @login_required
 def edit_category(request, pk):
@@ -145,7 +154,15 @@ def delete_transaction_category(request, pk):
         return redirect('/')
 
     category.delete()
-    return redirect('/')
+
+    next_url = request.GET.get('next')
+    if next_url and url_has_allowed_host_and_scheme(
+        next_url,
+        allowed_hosts={request.get_host()},
+        require_https=request.is_secure(),
+    ):
+        return redirect(next_url)
+    return redirect('home')
 
 @login_required
 def profile(request):
