@@ -62,6 +62,12 @@ def home(request, year: int | None = None, month: int | None = None):
 
         diff = float(income_total['amount__sum']) - float(spent_total['amount__sum'])
 
+
+        # Pie chart:
+        pieData = [{
+            "label": category['category__category'], "y": float(category['spent']) / float(spent_total['amount__sum']) * 100
+        } for category in spent_per_category ]
+
         context = {
             'categories': category_filter,
             'transactions': user_transactions,
@@ -73,6 +79,7 @@ def home(request, year: int | None = None, month: int | None = None):
             'total_spent': spent_total['amount__sum'],
             'total_income': income_total['amount__sum'],
             'diff': diff, 
+            'pieData': pieData,
         }
 
         return render(request, "finance/home.html", context)
