@@ -35,7 +35,7 @@
 
 
             <div class="col-9 d-flex flex-column align-items-center justify-content-center">
-                    <div id="chartContainer" style="width: 50%; height: 250px;" class="mb-5">
+                    <div id="chartContainer" style="width: 50%; height: 200px;" class="mb-5">
 
                     </div>
 
@@ -241,15 +241,20 @@
             title: {
                 text: "Expenses",
                 fontColor: "#FFFFFF",
+                fontFamily: "Helvetica",
             },
             subtitles: [{
                 text: "Spent per category",
+                fontFamily: "Helvetica",
                 fontColor: "#FFFFFF",
             }],
             data: [{
                 type: "doughnut",
+                toolTipContent: "{label}: €{spent}",
                 startAngle: -90,
                 indexLabel: "{label} ({y})",
+                indexLabelFontFamily: "Helvetica",
+                indexLabelFontSize: 15,
                 yValueFormatString: "#,##0.0#\"%\"",
                 dataPoints: {{ pieData|safe }},
                 indexLabelFontColor: "#FFFFFF",

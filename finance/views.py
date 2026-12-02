@@ -65,7 +65,7 @@ def home(request, year: int | None = None, month: int | None = None):
 
         # Pie chart:
         pieData = [{
-            "label": category['category__category'], "y": float(category['spent']) / float(spent_total['amount__sum']) * 100
+            "label": category['category__category'], "y": float(category['spent']) / float(spent_total['amount__sum']) * 100, "spent": float(category['spent'])
         } for category in spent_per_category ]
 
         context = {
